@@ -18,16 +18,8 @@ import (
 //  curl -i http://localhost:8080/long2
 //  curl -i http://localhost:8080/long3
 
-func AccessLog() gin.HandlerFunc {
-	return func(ctx *gin.Context) {
-		log.Println("[start]AccessLog")
-		ctx.Next()
-		log.Println("[end]AccessLog")
-	}
-}
 
 func main() {
-
 	// create new gin without any middleware
 	engine := gin.Default()
 
@@ -57,6 +49,14 @@ func main() {
 
 	// run the server
 	log.Fatal(engine.Run(":8080"))
+}
+
+func AccessLog() gin.HandlerFunc {
+	return func(ctx *gin.Context) {
+		log.Println("[start]AccessLog")
+		ctx.Next()
+		log.Println("[end]AccessLog")
+	}
 }
 
 func short(c *gin.Context) {

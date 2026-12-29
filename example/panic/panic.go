@@ -10,26 +10,10 @@ import (
 	timeout "github.com/vearne/gin-timeout"
 )
 
-type errResponse struct {
-	Code int    `json:"code"`
-	Msg  string `json:"msg"`
-}
-
-func MyRecovery() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		defer func() {
-			if p := recover(); p != nil {
-				info := p.(timeout.PanicInfo)
-				log.Printf("unknow error:%v\n", info.Value)
-				log.Printf("stack:%v\n", info.Stack)
-				c.AbortWithStatusJSON(http.StatusInternalServerError,
-					errResponse{Code: -1, Msg: fmt.Sprintf("unknow error:%v", p)})
-				return
-			}
-		}()
-		c.Next()
-	}
-}
+/*
+ * 	test usage:
+ * 	curl -i http://localhost:8080/panic
+*/
 
 func main() {
 	router := gin.Default()
@@ -48,6 +32,29 @@ func main() {
 	})
 	log.Fatal(router.Run(":8080"))
 }
+
+type errResponse struct {
+	Code int    `json:"code"`
+	Msg  string `json:"msg"`
+}
+
+
+func MyRecovery() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		defer func() {
+			if p := recover(); p != nil {
+				info := p.(timeout.PanicInfo)
+				log.Printf("unknow error:%v\n", info.Value)
+				log.Printf("stack:%v\n", info.Stack)
+				c.AbortWithStatusJSON(http.StatusInternalServerError,
+									  errResponse{Code: -1, Msg: fmt.Sprintf("unknow error:%v", p)})
+				return
+			}
+		}()
+		c.Next()
+	}
+}
+
 
 func dive() {
 	x := 0
