@@ -23,6 +23,31 @@ type TimeoutWriter struct {
 	size        int
 }
 
+// newTimeoutWriter creates a TimeoutWriter with the default options,
+// then applies opts to it.
+func newTimeoutWriter(w gin.ResponseWriter, body *bytes.Buffer, opts ...Option) *TimeoutWriter {
+	tw := &TimeoutWriter{
+		body:           body,
+		ResponseWriter: w,
+		h:              make(http.Header),
+		TimeoutOptions: defaultOptions,
+	}
+
+	// defaultResponse is a pointer shared by all middlewares and options may modify it,
+	// so every TimeoutWriter needs its own copy.
+	resp := *defaultResponse
+	tw.Response = &resp
+
+	for _, opt := range opts {
+		opt(tw)
+	}
+
+	if tw.Response == nil {
+		tw.Response = defaultResponse
+	}
+	return tw
+}
+
 func (tw *TimeoutWriter) Write(b []byte) (int, error) {
 	tw.mu.Lock()
 	defer tw.mu.Unlock()

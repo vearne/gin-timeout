@@ -26,9 +26,6 @@ func WithTimeout(d time.Duration) Option {
 // WithErrorHttpCode Optional parameters
 func WithErrorHttpCode(code int) Option {
 	return func(t *TimeoutWriter) {
-		if t.Response == nil {
-			t.Response = defaultResponse
-		}
 		t.Response.SetCode(code)
 	}
 }
@@ -36,9 +33,6 @@ func WithErrorHttpCode(code int) Option {
 // WithDefaultMsg Optional parameters
 func WithDefaultMsg(resp interface{}) Option {
 	return func(t *TimeoutWriter) {
-		if t.Response == nil {
-			t.Response = defaultResponse
-		}
 		t.Response.SetContent(resp)
 	}
 }
@@ -46,9 +40,6 @@ func WithDefaultMsg(resp interface{}) Option {
 // WithContentType Optional parameters
 func WithContentType(ct string) Option {
 	return func(t *TimeoutWriter) {
-		if t.Response == nil {
-			t.Response = defaultResponse
-		}
 		t.Response.SetContentType(ct)
 	}
 }

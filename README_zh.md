@@ -63,7 +63,7 @@ import (
 	"fmt"
 	"github.com/gin-gonic/gin"
 	"github.com/vearne/gin-timeout"
-	"io/ioutil"
+	"io"
 	"log"
 	"net/http"
 	"time"
@@ -83,7 +83,7 @@ func main() {
 			fmt.Println("timeout happen, url:", r.URL.String())
 		}),
 		timeout.WithGinCtxCallBack(func(c *gin.Context) {
-			fmt.Println("timeout happen, url:", r.URL.String())
+			fmt.Println("timeout happen, url:", c.Request.URL.String())
 		}))) // 可选参数
 
 	// create a handler that will last 1 seconds
@@ -140,7 +140,7 @@ func long3(c *gin.Context) {
 		return
 	}
 	defer resp.Body.Close()
-	s, err := ioutil.ReadAll(resp.Body)
+	s, err := io.ReadAll(resp.Body)
 	if err != nil {
 		fmt.Println("error2:", err)
 		return
