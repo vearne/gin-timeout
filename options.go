@@ -1,9 +1,10 @@
 package timeout
 
 import (
-	"github.com/gin-gonic/gin"
 	"net/http"
 	"time"
+
+	"github.com/gin-gonic/gin"
 )
 
 type CallBackFunc func(*http.Request)

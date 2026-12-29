@@ -2,10 +2,11 @@ package timeout
 
 import (
 	"bytes"
-	"github.com/gin-gonic/gin"
 	"net/http"
 	"sync"
 	"sync/atomic"
+
+	"github.com/gin-gonic/gin"
 )
 
 type TimeoutWriter struct {
