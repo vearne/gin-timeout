@@ -17,6 +17,8 @@ go get github.com/vearne/gin-timeout
 ```
 
 ### Notice:
+- The response is buffered until the handler finishes, and `Flush` does nothing. Do not use this middleware for streaming (SSE, `c.Stream`) or WebSocket routes.
+
 - If the handler supports to be canceled, you need to pass gin.Context.Request.Context() as parameter.
 
 - If you want to get the status code of the response in middleware, you should put the middleware before the timeout middleware.

@@ -20,7 +20,7 @@ type TimeoutWriter struct {
 	mu          sync.Mutex
 	timedOut    atomic.Bool
 	wroteHeader atomic.Bool
-	size        int
+	size        atomic.Int64
 }
 
 // newTimeoutWriter creates a TimeoutWriter with the default options,
@@ -54,8 +54,20 @@ func (tw *TimeoutWriter) Write(b []byte) (int, error) {
 	if tw.timedOut.Load() {
 		return 0, nil
 	}
-	tw.size += len(b)
+	tw.size.Add(int64(len(b)))
 	return tw.body.Write(b)
+}
+
+// WriteString must be buffered like Write. Without it, the embedded
+// gin.ResponseWriter would send s to the client directly.
+func (tw *TimeoutWriter) WriteString(s string) (int, error) {
+	tw.mu.Lock()
+	defer tw.mu.Unlock()
+	if tw.timedOut.Load() {
+		return 0, nil
+	}
+	tw.size.Add(int64(len(s)))
+	return tw.body.WriteString(s)
 }
 
 func (tw *TimeoutWriter) WriteHeader(code int) {
@@ -74,12 +86,20 @@ func (tw *TimeoutWriter) writeHeader(code int) {
 
 func (tw *TimeoutWriter) WriteHeaderNow() {}
 
+// Flush is a no-op, the response is buffered until the handler finishes.
+func (tw *TimeoutWriter) Flush() {}
+
+// Written returns true if the response body was already written to the buffer.
+func (tw *TimeoutWriter) Written() bool {
+	return tw.size.Load() > 0
+}
+
 func (tw *TimeoutWriter) Header() http.Header {
 	return tw.h
 }
 
 func (tw *TimeoutWriter) Size() int {
-	return tw.size
+	return int(tw.size.Load())
 }
 
 func (tw *TimeoutWriter) Status() int {

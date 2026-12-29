@@ -83,7 +83,7 @@ func Timeout(opts ...Option) gin.HandlerFunc {
 			if err != nil {
 				panic(err)
 			}
-			tw.size += n
+			tw.size.Add(int64(n))
 			cp.Abort()
 
 			// execute callback func
