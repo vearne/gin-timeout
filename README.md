@@ -63,7 +63,7 @@ import (
 	"fmt"
 	"github.com/gin-gonic/gin"
 	"github.com/vearne/gin-timeout"
-	"io/ioutil"
+	"io"
 	"log"
 	"net/http"
 	"time"
@@ -140,7 +140,7 @@ func long3(c *gin.Context) {
 		return
 	}
 	defer resp.Body.Close()
-	s, err := ioutil.ReadAll(resp.Body)
+	s, err := io.ReadAll(resp.Body)
 	if err != nil {
 		fmt.Println("error2:", err)
 		return
