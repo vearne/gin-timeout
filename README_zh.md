@@ -17,6 +17,8 @@ go get github.com/vearne/gin-timeout
 ```
 
 ### 注意:
+- 响应会先写入缓冲，等handler结束后再一次性返回，`Flush`不起作用。流式接口（SSE、`c.Stream`）和WebSocket接口请不要使用本中间件。
+
 - 如果handler支持取消操作，那么需要传入context.Context为c.Request.Context()
 
 - 如果你想在中间件中获得响应的状态码，你应该把中间件放到timeout中间件之前。

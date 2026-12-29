@@ -296,3 +296,67 @@ func TestWriteSize(t *testing.T) {
 	assert.Equal(t, http.StatusOK, result.StatusCode)
 
 }
+
+func serveBuffered(timeout time.Duration, handler gin.HandlerFunc) *httptest.ResponseRecorder {
+	router := gin.New()
+	router.Use(Timeout(WithTimeout(timeout)))
+	router.GET("/", handler)
+
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
+	return w
+}
+
+// WriteString and Flush must not send anything before the handler finishes,
+// otherwise the status code and headers are lost.
+func TestWriteStringAndFlushAreBuffered(t *testing.T) {
+	w := serveBuffered(3*time.Second, func(c *gin.Context) {
+		assert.False(t, c.Writer.Written())
+
+		_, _ = c.Writer.Write([]byte("1"))
+		assert.True(t, c.Writer.Written())
+
+		n, err := c.Writer.WriteString("23")
+		assert.NoError(t, err)
+		assert.Equal(t, 2, n)
+		c.Writer.Flush()
+		_, _ = c.Writer.Write([]byte("4"))
+		assert.Equal(t, 4, c.Writer.Size())
+
+		c.Header("X-Test", "yes")
+		c.Status(http.StatusCreated)
+	})
+
+	assert.Equal(t, http.StatusCreated, w.Code)
+	assert.Equal(t, "yes", w.Result().Header.Get("X-Test"))
+	assert.Equal(t, "1234", w.Body.String())
+}
+
+func TestWriteStringBeforeTimeout(t *testing.T) {
+	w := serveBuffered(20*time.Millisecond, func(c *gin.Context) {
+		_, _ = c.Writer.WriteString("partial")
+		c.Writer.Flush()
+		time.Sleep(100 * time.Millisecond)
+	})
+
+	assert.Equal(t, http.StatusServiceUnavailable, w.Code)
+	assert.Equal(t, `{"code": -1, "msg":"http: Handler timeout"}`, w.Body.String())
+}
+
+// gin reuses the underlying writer for other requests after the middleware returns,
+// so a late write must not reach it.
+func TestWriteStringAfterTimeout(t *testing.T) {
+	responded := make(chan struct{})
+	handlerDone := make(chan struct{})
+	w := serveBuffered(20*time.Millisecond, func(c *gin.Context) {
+		defer close(handlerDone)
+		<-responded
+		_, _ = c.Writer.WriteString("late")
+		c.Writer.Flush()
+	})
+	close(responded)
+	<-handlerDone
+
+	assert.Equal(t, http.StatusServiceUnavailable, w.Code)
+	assert.Equal(t, `{"code": -1, "msg":"http: Handler timeout"}`, w.Body.String())
+}
