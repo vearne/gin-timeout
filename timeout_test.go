@@ -225,6 +225,34 @@ func TestTimeoutWithResponse(t *testing.T) {
 	assert.Equal(t, http.StatusMovedPermanently, code)
 }
 
+// Options of one middleware must not leak into other middlewares
+// through the package-level default response.
+func TestOptionsNotShared(t *testing.T) {
+	newRouter := func(opts ...Option) *gin.Engine {
+		router := gin.New()
+		router.Use(Timeout(append([]Option{WithTimeout(20 * time.Millisecond)}, opts...)...))
+		router.GET("/slow", func(c *gin.Context) {
+			time.Sleep(100 * time.Millisecond)
+		})
+		return router
+	}
+
+	custom := newRouter(
+		WithErrorHttpCode(http.StatusRequestTimeout),
+		WithDefaultMsg("custom"),
+		WithContentType("application/json"),
+	)
+	code, h, b := Get("/slow", custom, nil, nil)
+	assert.Equal(t, http.StatusRequestTimeout, code)
+	assert.Equal(t, "custom", string(b))
+	assert.Equal(t, "application/json", h)
+
+	code, h, b = Get("/slow", newRouter(), nil, nil)
+	assert.Equal(t, http.StatusServiceUnavailable, code)
+	assert.Equal(t, `{"code": -1, "msg":"http: Handler timeout"}`, string(b))
+	assert.Equal(t, "text/plain; charset=utf-8", h)
+}
+
 func TestPanic(t *testing.T) {
 	router := gin.Default()
 	router.Use(func(c *gin.Context) {

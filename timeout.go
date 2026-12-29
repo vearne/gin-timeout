@@ -3,11 +3,12 @@ package timeout
 import (
 	"context"
 	"encoding/json"
-	"github.com/gin-gonic/gin"
-	"github.com/vearne/gin-timeout/buffpool"
 	"net/http"
 	"runtime/debug"
 	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/vearne/gin-timeout/buffpool"
 )
 
 var (
@@ -38,23 +39,7 @@ func Timeout(opts ...Option) gin.HandlerFunc {
 
 		// sync.Pool
 		buffer := buffpool.GetBuff()
-		tw := &TimeoutWriter{
-			body:           buffer,
-			ResponseWriter: cp.Writer,
-			h:              make(http.Header),
-			TimeoutOptions: defaultOptions,
-		}
-
-		// Loop through each option
-		for _, opt := range opts {
-			// Call the option giving the instantiated
-			opt(tw)
-		}
-
-		if tw.Response == nil {
-			tw.Response = defaultResponse
-		}
-
+		tw := newTimeoutWriter(cp.Writer, buffer, opts...)
 		cp.Writer = tw
 
 		// wrap the request context with a timeout
@@ -93,7 +78,6 @@ func Timeout(opts ...Option) gin.HandlerFunc {
 
 			tw.timedOut.Store(true)
 			tw.ResponseWriter.WriteHeader(tw.Response.GetCode(&cp))
-
 			tw.ResponseWriter.Header().Set("Content-Type", tw.Response.GetContentType(&cp))
 			n, err = tw.ResponseWriter.Write(encodeBytes(tw.Response.GetContent(&cp)))
 			if err != nil {
