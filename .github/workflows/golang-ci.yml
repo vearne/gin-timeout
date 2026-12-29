@@ -14,30 +14,36 @@ on:
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   GOFLAGS: -buildvcs=false
 
 jobs:
   build:
+    name: build (go ${{ matrix.go-version }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        go-version: ['1.26', '1.27']
     steps:
       - name: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Set up Go
-        uses: actions/setup-go@v4
+        uses: actions/setup-go@v7
         with:
-          go-version: 1.24
-      - name: remove dirs
-        run: rm -rf example test
+          go-version: ${{ matrix.go-version }}
       - name: Test
-        run: go mod vendor && go test -v ./...
-  
+        run: go test -v ./...
+
   lint:
     runs-on: ubuntu-latest
     container:
-      image: golangci/golangci-lint:v2.4.0
+      image: golangci/golangci-lint:v2.16.0
     steps:
       - name: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: golangci-lint
-        run:  golangci-lint run --modules-download-mode=mod
+        run: golangci-lint run --modules-download-mode=mod
